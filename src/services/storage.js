@@ -24,6 +24,8 @@ export const uploadImage = async (itemId, imageData) => {
 // Upload to S3 via Lambda
 const uploadImageToS3 = async (itemId, imageData) => {
   try {
+    console.log('Uploading to Lambda:', LAMBDA_UPLOAD_URL)
+
     const response = await fetch(LAMBDA_UPLOAD_URL, {
       method: 'POST',
       headers: {
@@ -35,21 +37,28 @@ const uploadImageToS3 = async (itemId, imageData) => {
       })
     })
 
+    console.log('Lambda response status:', response.status)
+
     if (!response.ok) {
-      throw new Error(`Upload failed: ${response.statusText}`)
+      throw new Error(`Upload failed: ${response.status} ${response.statusText}`)
     }
 
     const result = await response.json()
+    console.log('Lambda result:', result)
 
     if (result.success) {
-      // Store S3 URL metadata locally
-      const imageIndex = JSON.parse(localStorage.getItem('imageIndex') || '{}')
-      imageIndex[itemId] = {
-        uploadedAt: new Date().toISOString(),
-        storage: 's3',
-        s3Url: result.imageUrl
+      // Store S3 URL metadata locally (small, won't exceed quota)
+      try {
+        const imageIndex = JSON.parse(localStorage.getItem('imageIndex') || '{}')
+        imageIndex[itemId] = {
+          uploadedAt: new Date().toISOString(),
+          storage: 's3',
+          s3Url: result.imageUrl
+        }
+        localStorage.setItem('imageIndex', JSON.stringify(imageIndex))
+      } catch (e) {
+        console.warn('Could not store image index in localStorage:', e)
       }
-      localStorage.setItem('imageIndex', JSON.stringify(imageIndex))
 
       return {
         success: true,
@@ -61,8 +70,8 @@ const uploadImageToS3 = async (itemId, imageData) => {
       throw new Error(result.error || 'Upload failed')
     }
   } catch (error) {
-    console.error('S3 upload failed, falling back to local:', error)
-    return uploadImageLocally(itemId, imageData)
+    console.error('S3 upload failed:', error)
+    throw error // Don't fall back to local - let caller handle it
   }
 }
 
