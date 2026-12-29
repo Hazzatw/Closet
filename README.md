@@ -100,3 +100,4 @@ ISC License
 
 Harry Walmsley
 ✓ Firebase secrets configured
+✓ Lambda API configured
