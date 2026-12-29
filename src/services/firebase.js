@@ -21,10 +21,21 @@ const WARDROBE_DOC_ID = 'my-wardrobe'
 // Wardrobe sync functions
 export const saveWardrobeToCloud = async (items, outfits) => {
   try {
+    // Remove images before saving (too large for Firestore)
+    const itemsWithoutImages = items.map(({ image, ...item }) => item)
+    const outfitsWithoutImages = outfits.map(outfit => ({
+      ...outfit,
+      items: Object.entries(outfit.items).reduce((acc, [key, item]) => {
+        const { image, ...itemWithoutImage } = item
+        acc[key] = itemWithoutImage
+        return acc
+      }, {})
+    }))
+
     const wardrobeDocRef = doc(db, 'wardrobes', WARDROBE_DOC_ID)
     await setDoc(wardrobeDocRef, {
-      items,
-      outfits,
+      items: itemsWithoutImages,
+      outfits: outfitsWithoutImages,
       lastUpdated: new Date().toISOString()
     })
     return { success: true }
