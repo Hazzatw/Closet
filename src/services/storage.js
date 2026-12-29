@@ -24,8 +24,6 @@ export const uploadImage = async (itemId, imageData) => {
 // Upload to S3 via Lambda
 const uploadImageToS3 = async (itemId, imageData) => {
   try {
-    console.log('Uploading to Lambda:', LAMBDA_UPLOAD_URL)
-
     const response = await fetch(LAMBDA_UPLOAD_URL, {
       method: 'POST',
       headers: {
@@ -37,15 +35,11 @@ const uploadImageToS3 = async (itemId, imageData) => {
       })
     })
 
-    console.log('Lambda response status:', response.status)
-
     if (!response.ok) {
       throw new Error(`Upload failed: ${response.status} ${response.statusText}`)
     }
 
     const result = await response.json()
-    console.log('Lambda result:', result)
-    console.log('Lambda result keys:', Object.keys(result))
 
     // Parse body if it's wrapped in proxy format
     let imageUrl = null
@@ -54,7 +48,6 @@ const uploadImageToS3 = async (itemId, imageData) => {
     if (result.body && typeof result.body === 'string') {
       // Lambda wrapped response
       const bodyData = JSON.parse(result.body)
-      console.log('Parsed body:', bodyData)
       success = bodyData.success
       imageUrl = bodyData.imageUrl
     } else {
@@ -62,8 +55,6 @@ const uploadImageToS3 = async (itemId, imageData) => {
       success = result.success
       imageUrl = result.imageUrl
     }
-
-    console.log('Final: success=', success, 'imageUrl=', imageUrl)
 
     if (success && imageUrl) {
       // Store S3 URL metadata locally (small, won't exceed quota)
@@ -75,7 +66,6 @@ const uploadImageToS3 = async (itemId, imageData) => {
           s3Url: imageUrl
         }
         localStorage.setItem('imageIndex', JSON.stringify(imageIndex))
-        console.log('Stored S3 URL in imageIndex:', imageUrl)
       } catch (e) {
         console.warn('Could not store image index in localStorage:', e)
       }
