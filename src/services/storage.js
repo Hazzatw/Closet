@@ -1,27 +1,85 @@
 /**
  * Storage service for image management
- * Currently uses local storage, but can be extended to S3
- * This abstraction makes it easy to switch backends later
+ * Uses Lambda + S3 for cloud storage, localStorage as fallback
  */
 
-// Store images in localStorage with a size limit
-const MAX_LOCAL_STORAGE_MB = 50 // Conservative limit for localStorage
+const LAMBDA_UPLOAD_URL = import.meta.env.VITE_LAMBDA_UPLOAD_URL
 
 export const uploadImage = async (itemId, imageData) => {
   try {
-    // For now, store locally. This is a placeholder for S3 integration
+    // If Lambda URL is configured, upload to S3 via Lambda
+    if (LAMBDA_UPLOAD_URL) {
+      return await uploadImageToS3(itemId, imageData)
+    }
+
+    // Fallback to localStorage if Lambda not configured
+    return uploadImageLocally(itemId, imageData)
+  } catch (error) {
+    console.error('Error uploading image:', error)
+    // Fallback to local storage on error
+    return uploadImageLocally(itemId, imageData)
+  }
+}
+
+// Upload to S3 via Lambda
+const uploadImageToS3 = async (itemId, imageData) => {
+  try {
+    const response = await fetch(LAMBDA_UPLOAD_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        imageData,
+        itemId
+      })
+    })
+
+    if (!response.ok) {
+      throw new Error(`Upload failed: ${response.statusText}`)
+    }
+
+    const result = await response.json()
+
+    if (result.success) {
+      // Store S3 URL metadata locally
+      const imageIndex = JSON.parse(localStorage.getItem('imageIndex') || '{}')
+      imageIndex[itemId] = {
+        uploadedAt: new Date().toISOString(),
+        storage: 's3',
+        s3Url: result.imageUrl
+      }
+      localStorage.setItem('imageIndex', JSON.stringify(imageIndex))
+
+      return {
+        success: true,
+        imageId: itemId,
+        storage: 's3',
+        s3Url: result.imageUrl
+      }
+    } else {
+      throw new Error(result.error || 'Upload failed')
+    }
+  } catch (error) {
+    console.error('S3 upload failed, falling back to local:', error)
+    return uploadImageLocally(itemId, imageData)
+  }
+}
+
+// Store images locally as fallback
+const uploadImageLocally = (itemId, imageData) => {
+  try {
     const imageSizeKB = (imageData.length * 3) / 4 / 1024
-    
-    if (imageSizeKB > 5000) { // 5MB limit per image
+
+    if (imageSizeKB > 5000) {
       throw new Error('Image too large (max 5MB)')
     }
 
-    // Store in a local index
     const imageIndex = JSON.parse(localStorage.getItem('imageIndex') || '{}')
     imageIndex[itemId] = {
       uploadedAt: new Date().toISOString(),
       size: imageSizeKB,
-      storage: 'local' // Track where it's stored for future migration
+      storage: 'local'
     }
     localStorage.setItem('imageIndex', JSON.stringify(imageIndex))
     localStorage.setItem(`image_${itemId}`, imageData)
@@ -62,26 +120,16 @@ export const deleteImage = (itemId) => {
 export const getStorageStats = () => {
   try {
     const imageIndex = JSON.parse(localStorage.getItem('imageIndex') || '{}')
-    const totalSizeKB = Object.values(imageIndex).reduce((sum, img) => sum + img.size, 0)
+    const totalSizeKB = Object.values(imageIndex).reduce((sum, img) => sum + (img.size || 0), 0)
     return {
       totalImages: Object.keys(imageIndex).length,
       totalSizeKB,
       totalSizeMB: (totalSizeKB / 1024).toFixed(2),
-      usagePercent: ((totalSizeKB / (MAX_LOCAL_STORAGE_MB * 1024)) * 100).toFixed(1)
+      s3Images: Object.values(imageIndex).filter(img => img.storage === 's3').length
     }
   } catch (error) {
     console.error('Error getting storage stats:', error)
-    return { totalImages: 0, totalSizeKB: 0, totalSizeMB: 0, usagePercent: 0 }
+    return { totalImages: 0, totalSizeKB: 0, totalSizeMB: 0, s3Images: 0 }
   }
 }
 
-/**
- * Future S3 integration hook
- * Will be called with itemId and imageData
- * Currently returns local storage result, but can be replaced with S3 upload
- */
-export const uploadImageToCloud = async (itemId, imageData) => {
-  // Placeholder for future S3 integration
-  // This will be implemented in a backend later
-  return uploadImage(itemId, imageData)
-}

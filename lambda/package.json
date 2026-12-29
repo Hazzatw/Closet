@@ -1,0 +1,9 @@
+{
+  "name": "closet-lambda",
+  "version": "1.0.0",
+  "description": "Lambda function for uploading wardrobe images to S3",
+  "main": "uploadImage.js",
+  "dependencies": {
+    "aws-sdk": "^2.1693.0"
+  }
+}
