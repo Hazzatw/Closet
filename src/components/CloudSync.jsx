@@ -8,12 +8,12 @@ function CloudSync({ items, outfits }) {
 
   const handleSyncToCloud = async () => {
     setSyncing(true)
-    setMessage('')
+    setMessage('Uploading images and syncing...')
 
     try {
       const result = await saveWardrobeToCloud(items, outfits)
       if (result.success) {
-        setMessage('✓ Synced to cloud successfully!')
+        setMessage('✓ Wardrobe synced including images!')
         setTimeout(() => setMessage(''), 3000)
       } else {
         setMessage('✗ Sync failed: ' + result.error)
@@ -42,7 +42,7 @@ function CloudSync({ items, outfits }) {
         )}
       </div>
       <p className="sync-info">
-        Your wardrobe is synced across all your devices
+        Your wardrobe syncs across all devices (including images)
       </p>
     </div>
   )

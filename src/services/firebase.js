@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { getFirestore, doc, setDoc, getDoc } from 'firebase/firestore'
+import { getStorage, ref, uploadString, getBytes } from 'firebase/storage'
 
 // Firebase config from environment variables
 const firebaseConfig = {
@@ -14,28 +15,58 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig)
 export const db = getFirestore(app)
+export const storage = getStorage(app)
 
 // Use a fixed document ID for personal wardrobe (no auth needed)
 const WARDROBE_DOC_ID = 'my-wardrobe'
 
+// Upload image to Firebase Storage and return URL
+const uploadImage = async (itemId, imageData) => {
+  try {
+    if (!imageData) return null
+
+    const imageRef = ref(storage, `wardrobe-images/${itemId}.jpg`)
+    await uploadString(imageRef, imageData, 'data_url')
+    return `gs://hwcloset.firebasestorage.app/wardrobe-images/${itemId}.jpg`
+  } catch (error) {
+    console.error('Error uploading image:', error)
+    return null
+  }
+}
+
 // Wardrobe sync functions
 export const saveWardrobeToCloud = async (items, outfits) => {
   try {
-    // Remove images before saving (too large for Firestore)
-    const itemsWithoutImages = items.map(({ image, ...item }) => item)
-    const outfitsWithoutImages = outfits.map(outfit => ({
+    // Upload images and create items with image references
+    const itemsWithImageRefs = await Promise.all(
+      items.map(async (item) => {
+        if (item.image) {
+          const imageRef = await uploadImage(item.id, item.image)
+          return { ...item, imageRef }
+        }
+        return item
+      })
+    )
+
+    // Process outfits to include image refs
+    const outfitsWithImageRefs = outfits.map(outfit => ({
       ...outfit,
       items: Object.entries(outfit.items).reduce((acc, [key, item]) => {
-        const { image, ...itemWithoutImage } = item
-        acc[key] = itemWithoutImage
+        // Find the matching item with image ref
+        const itemWithRef = itemsWithImageRefs.find(i => i.id === item.id)
+        if (itemWithRef?.imageRef) {
+          acc[key] = { ...item, imageRef: itemWithRef.imageRef }
+        } else {
+          acc[key] = item
+        }
         return acc
       }, {})
     }))
 
     const wardrobeDocRef = doc(db, 'wardrobes', WARDROBE_DOC_ID)
     await setDoc(wardrobeDocRef, {
-      items: itemsWithoutImages,
-      outfits: outfitsWithoutImages,
+      items: itemsWithImageRefs,
+      outfits: outfitsWithImageRefs,
       lastUpdated: new Date().toISOString()
     })
     return { success: true }

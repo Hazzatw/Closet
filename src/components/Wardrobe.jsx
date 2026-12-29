@@ -66,6 +66,8 @@ function Wardrobe({ items, onDelete }) {
               <div className="card-image">
                 {item.image ? (
                   <img src={item.image} alt={item.name} className="item-image" />
+                ) : item.imageRef ? (
+                  <img src={item.imageRef} alt={item.name} className="item-image" />
                 ) : (
                   <div
                     className="color-background"
