@@ -26,3 +26,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+lambda/lambda-deployment.zip
+lambda/package-lock.json
