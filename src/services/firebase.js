@@ -27,9 +27,12 @@ export const saveWardrobeToCloud = async (items, outfits) => {
       items.map(async (item) => {
         const { image, imageUrl, ...itemData } = item
 
+        console.log(`Processing item ${item.id}: image type=${typeof image}, starts with data:=${image?.startsWith('data:')}, hasImage=${item.hasImage}`)
+
         if (image && image.startsWith('data:')) {
           // Upload new local image
           try {
+            console.log(`Uploading new image for item ${item.id}...`)
             const uploadResult = await uploadImageLocal(item.id, image)
             console.log('Upload result for item', item.id, ':', uploadResult)
             if (uploadResult.success && uploadResult.s3Url) {
@@ -37,13 +40,21 @@ export const saveWardrobeToCloud = async (items, outfits) => {
               console.log('Storing S3 URL in Firestore:', uploadResult.s3Url)
               return { ...itemData, hasImage: true, s3Url: uploadResult.s3Url }
             } else {
-              console.warn('No S3 URL in upload result')
+              console.warn('No S3 URL in upload result:', uploadResult)
               return { ...itemData, hasImage: true }
             }
           } catch (err) {
             console.error('Failed to upload image:', err)
             return itemData
           }
+        } else if (item.hasImage && item.s3Url) {
+          // Image already uploaded, preserve s3Url
+          console.log(`Item ${item.id} has existing S3 URL, preserving it`)
+          return { ...itemData, hasImage: true, s3Url: item.s3Url }
+        } else if (item.hasImage && !item.s3Url) {
+          // Image uploaded but no S3 URL yet - probably old data
+          console.warn(`Item ${item.id} has hasImage=true but no s3Url, keeping as-is`)
+          return { ...itemData, hasImage: true }
         }
 
         return itemData
