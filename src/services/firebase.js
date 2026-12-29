@@ -1,6 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth'
-import { getFirestore, collection, setDoc, getDoc, doc, updateDoc } from 'firebase/firestore'
+import { getFirestore, collection, doc, setDoc, getDoc } from 'firebase/firestore'
 
 // Firebase config - using public key (safe for client-side)
 const firebaseConfig = {
@@ -14,35 +13,20 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig)
-export const auth = getAuth(app)
 export const db = getFirestore(app)
 
-// Auth functions
-export const registerUser = (email, password) => {
-  return createUserWithEmailAndPassword(auth, email, password)
-}
-
-export const loginUser = (email, password) => {
-  return signInWithEmailAndPassword(auth, email, password)
-}
-
-export const logoutUser = () => {
-  return signOut(auth)
-}
-
-export const onAuthChange = (callback) => {
-  return onAuthStateChanged(auth, callback)
-}
+// Use a fixed document ID for personal wardrobe (no auth needed)
+const WARDROBE_DOC_ID = 'my-wardrobe'
 
 // Wardrobe sync functions
-export const saveWardrobeToCloud = async (userId, items, outfits) => {
+export const saveWardrobeToCloud = async (items, outfits) => {
   try {
-    const userDocRef = doc(db, 'users', userId)
-    await setDoc(userDocRef, {
+    const wardrobeDocRef = doc(db, 'wardrobes', WARDROBE_DOC_ID)
+    await setDoc(wardrobeDocRef, {
       items,
       outfits,
       lastUpdated: new Date().toISOString()
-    }, { merge: true })
+    })
     return { success: true }
   } catch (error) {
     console.error('Error saving wardrobe:', error)
@@ -50,20 +34,20 @@ export const saveWardrobeToCloud = async (userId, items, outfits) => {
   }
 }
 
-export const loadWardrobeFromCloud = async (userId) => {
+export const loadWardrobeFromCloud = async () => {
   try {
-    const userDocRef = doc(db, 'users', userId)
-    const docSnap = await getDoc(userDocRef)
-    
+    const wardrobeDocRef = doc(db, 'wardrobes', WARDROBE_DOC_ID)
+    const docSnap = await getDoc(wardrobeDocRef)
+
     if (docSnap.exists()) {
-      return { 
-        success: true, 
-        data: docSnap.data() 
+      return {
+        success: true,
+        data: docSnap.data()
       }
     } else {
-      return { 
-        success: true, 
-        data: { items: [], outfits: [] } 
+      return {
+        success: true,
+        data: { items: [], outfits: [] }
       }
     }
   } catch (error) {

@@ -1,44 +1,36 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
-import { onAuthChange, loadWardrobeFromCloud } from '../services/firebase'
+import { loadWardrobeFromCloud } from '../services/firebase'
 
-const AuthContext = createContext()
+const SyncContext = createContext()
 
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null)
+export const SyncProvider = ({ children }) => {
   const [loading, setLoading] = useState(true)
   const [cloudData, setCloudData] = useState(null)
 
   useEffect(() => {
-    const unsubscribe = onAuthChange(async (currentUser) => {
-      setUser(currentUser)
-      
-      if (currentUser) {
-        // Load user's wardrobe from cloud
-        const result = await loadWardrobeFromCloud(currentUser.uid)
-        if (result.success) {
-          setCloudData(result.data)
-        }
-      } else {
-        setCloudData(null)
+    // Load wardrobe from cloud on app start
+    const loadData = async () => {
+      const result = await loadWardrobeFromCloud()
+      if (result.success) {
+        setCloudData(result.data)
       }
-      
       setLoading(false)
-    })
+    }
 
-    return () => unsubscribe()
+    loadData()
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, loading, cloudData, setCloudData }}>
+    <SyncContext.Provider value={{ loading, cloudData, setCloudData }}>
       {children}
-    </AuthContext.Provider>
+    </SyncContext.Provider>
   )
 }
 
-export const useAuth = () => {
-  const context = useContext(AuthContext)
+export const useSync = () => {
+  const context = useContext(SyncContext)
   if (!context) {
-    throw new Error('useAuth must be used within AuthProvider')
+    throw new Error('useSync must be used within SyncProvider')
   }
   return context
 }
