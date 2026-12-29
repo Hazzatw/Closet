@@ -2,17 +2,19 @@ const AWS = require('aws-sdk');
 const s3 = new AWS.S3();
 
 const BUCKET_NAME = process.env.S3_BUCKET_NAME;
-const REGION = process.env.S3_REGION || 'eu-west-2'; // Default to London
+const REGION = process.env.S3_REGION || 'eu-west-2';
 
 exports.handler = async (event) => {
   try {
-    // Parse the request
-    const body = JSON.parse(event.body);
-    const { imageData, itemId } = body;
+    console.log('Raw event:', JSON.stringify(event, null, 2));
+
+    // The event IS the body directly
+    const { imageData, itemId } = event;
 
     if (!imageData || !itemId) {
       return {
         statusCode: 400,
+        headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
         body: JSON.stringify({ error: 'Missing imageData or itemId' })
       };
     }
@@ -22,6 +24,7 @@ exports.handler = async (event) => {
     if (!matches || matches.length !== 3) {
       return {
         statusCode: 400,
+        headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
         body: JSON.stringify({ error: 'Invalid image format' })
       };
     }
@@ -35,14 +38,17 @@ exports.handler = async (event) => {
       Bucket: BUCKET_NAME,
       Key: key,
       Body: imageBuffer,
-      ContentType: mimeType,
-      ACL: 'public-read' // Make images publicly readable
+      ContentType: mimeType
+      // Removed ACL since bucket has ACLs disabled
     };
 
+    console.log('Uploading to S3:', key);
     await s3.upload(params).promise();
 
     // Return S3 URL
     const imageUrl = `https://${BUCKET_NAME}.s3.${REGION}.amazonaws.com/${key}`;
+
+    console.log('Upload successful:', imageUrl);
 
     return {
       statusCode: 200,
@@ -71,4 +77,3 @@ exports.handler = async (event) => {
     };
   }
 };
-
