@@ -199,8 +199,6 @@ function AddItem({ onAdd }) {
         <div className="preview-card">
           {formData.image ? (
             <img src={formData.image} alt="Preview" className="preview-image-upload" />
-          ) : formData.imageUrl ? (
-            <img src={formData.imageUrl} alt="Preview" className="preview-image-upload" />
           ) : (
             <div
               className="preview-image"
