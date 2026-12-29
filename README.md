@@ -99,3 +99,4 @@ ISC License
 ## Author
 
 Harry Walmsley
+✓ Firebase secrets configured
