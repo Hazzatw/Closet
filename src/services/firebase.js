@@ -52,9 +52,11 @@ export const saveWardrobeToCloud = async (items, outfits) => {
           console.log(`Item ${item.id} has existing S3 URL, preserving it`)
           return { ...itemData, hasImage: true, s3Url: item.s3Url }
         } else if (item.hasImage && !item.s3Url) {
-          // Image uploaded but no S3 URL yet - probably old data
-          console.warn(`Item ${item.id} has hasImage=true but no s3Url, keeping as-is`)
-          return { ...itemData, hasImage: true }
+          // Image uploaded but no S3 URL yet - construct it from item ID
+          console.warn(`Item ${item.id} has hasImage=true but no s3Url, reconstructing URL`)
+          const s3Url = `https://closetproject.s3.eu-west-2.amazonaws.com/wardrobe-images/${item.id}.jpg`
+          console.log(`Reconstructed S3 URL: ${s3Url}`)
+          return { ...itemData, hasImage: true, s3Url }
         }
 
         return itemData
