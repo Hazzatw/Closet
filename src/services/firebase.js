@@ -1,14 +1,14 @@
 import { initializeApp } from 'firebase/app'
-import { getFirestore, collection, doc, setDoc, getDoc } from 'firebase/firestore'
+import { getFirestore, doc, setDoc, getDoc } from 'firebase/firestore'
 
-// Firebase config - using public key (safe for client-side)
+// Firebase config from environment variables
 const firebaseConfig = {
-  apiKey: 'AIzaSyB_VKj6t3h5kL9mN8pQ2rS4tU5vW6xY7zZ',
-  authDomain: 'digital-wardrobe-app.firebaseapp.com',
-  projectId: 'digital-wardrobe-app',
-  storageBucket: 'digital-wardrobe-app.appspot.com',
-  messagingSenderId: '123456789012',
-  appId: '1:123456789012:web:abcdef1234567890'
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }
 
 // Initialize Firebase
