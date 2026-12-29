@@ -30,8 +30,14 @@ export const saveWardrobeToCloud = async (items, outfits) => {
         if (image && image.startsWith('data:')) {
           // Upload new local image
           try {
-            await uploadImageLocal(item.id, image)
-            return { ...itemData, hasImage: true }
+            const uploadResult = await uploadImageLocal(item.id, image)
+            console.log('Upload result:', uploadResult)
+            if (uploadResult.success && uploadResult.s3Url) {
+              // Store S3 URL in Firestore
+              return { ...itemData, hasImage: true, s3Url: uploadResult.s3Url }
+            } else {
+              return { ...itemData, hasImage: true }
+            }
           } catch (err) {
             console.error('Failed to upload image:', err)
             return itemData
@@ -76,6 +82,11 @@ export const loadWardrobeFromCloud = async () => {
       // Load images for items that have them
       const itemsWithImages = (data.items || []).map(item => {
         if (item.hasImage) {
+          // First try to get S3 URL from Firestore
+          if (item.s3Url) {
+            return { ...item, image: item.s3Url }
+          }
+          // Fall back to localStorage for locally stored images
           const image = getImage(item.id)
           return { ...item, image }
         }
