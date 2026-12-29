@@ -1,6 +1,6 @@
 /**
  * Storage service for image management
- * Uses Lambda + S3 for cloud storage, localStorage as fallback
+ * Uses Lambda + S3 for cloud storage
  */
 
 const LAMBDA_UPLOAD_URL = import.meta.env.VITE_LAMBDA_UPLOAD_URL
@@ -16,8 +16,8 @@ export const uploadImage = async (itemId, imageData) => {
     return uploadImageLocally(itemId, imageData)
   } catch (error) {
     console.error('Error uploading image:', error)
-    // Fallback to local storage on error
-    return uploadImageLocally(itemId, imageData)
+    // Don't fall back to local storage - just fail
+    return { success: false, error: error.message }
   }
 }
 
@@ -71,7 +71,7 @@ const uploadImageToS3 = async (itemId, imageData) => {
     }
   } catch (error) {
     console.error('S3 upload failed:', error)
-    throw error // Don't fall back to local - let caller handle it
+    throw error // Propagate error - don't fall back
   }
 }
 
@@ -141,4 +141,3 @@ export const getStorageStats = () => {
     return { totalImages: 0, totalSizeKB: 0, totalSizeMB: 0, s3Images: 0 }
   }
 }
-
