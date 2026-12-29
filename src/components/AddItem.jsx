@@ -16,7 +16,9 @@ function AddItem({ onAdd }) {
     color: '#000000',
     brand: '',
     size: '',
-    notes: ''
+    notes: '',
+    image: null,
+    isFavorite: false
   })
 
   const handleChange = (e) => {
@@ -24,6 +26,27 @@ function AddItem({ onAdd }) {
     setFormData(prev => ({
       ...prev,
       [name]: value
+    }))
+  }
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files[0]
+    if (file) {
+      const reader = new FileReader()
+      reader.onload = (event) => {
+        setFormData(prev => ({
+          ...prev,
+          image: event.target.result
+        }))
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  const removeImage = () => {
+    setFormData(prev => ({
+      ...prev,
+      image: null
     }))
   }
 
@@ -37,7 +60,9 @@ function AddItem({ onAdd }) {
         color: '#000000',
         brand: '',
         size: '',
-        notes: ''
+        notes: '',
+        image: null,
+        isFavorite: false
       })
     }
   }
@@ -46,7 +71,7 @@ function AddItem({ onAdd }) {
     <div className="add-item">
       <div className="form-container">
         <h2>Add New Item</h2>
-        
+
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="name">Item Name *</label>
@@ -139,6 +164,32 @@ function AddItem({ onAdd }) {
             />
           </div>
 
+          <div className="form-group">
+            <label htmlFor="image">Upload Image</label>
+            <input
+              type="file"
+              id="image"
+              accept="image/*"
+              onChange={handleImageUpload}
+            />
+            {formData.image && (
+              <button type="button" className="remove-image-btn" onClick={removeImage}>
+                Remove Image
+              </button>
+            )}
+          </div>
+
+          <div className="form-group checkbox">
+            <input
+              type="checkbox"
+              id="isFavorite"
+              name="isFavorite"
+              checked={formData.isFavorite}
+              onChange={(e) => setFormData(prev => ({ ...prev, isFavorite: e.target.checked }))}
+            />
+            <label htmlFor="isFavorite">Mark as favorite</label>
+          </div>
+
           <button type="submit" className="submit-btn">Add Item</button>
         </form>
       </div>
@@ -146,17 +197,22 @@ function AddItem({ onAdd }) {
       <div className="preview">
         <h3>Preview</h3>
         <div className="preview-card">
-          <div
-            className="preview-image"
-            style={{ backgroundColor: formData.color }}
-          >
-            <span>{formData.color}</span>
-          </div>
+          {formData.image ? (
+            <img src={formData.image} alt="Preview" className="preview-image-upload" />
+          ) : (
+            <div
+              className="preview-image"
+              style={{ backgroundColor: formData.color }}
+            >
+              <span>{formData.color}</span>
+            </div>
+          )}
           <div className="preview-content">
             <h4>{formData.name || 'Item Name'}</h4>
             <p>{(formData.category.charAt(0).toUpperCase() + formData.category.slice(1))}</p>
             {formData.brand && <p className="brand">{formData.brand}</p>}
             {formData.size && <p className="size">Size: {formData.size}</p>}
+            {formData.isFavorite && <p className="favorite-badge">⭐ Favorite</p>}
           </div>
         </div>
       </div>

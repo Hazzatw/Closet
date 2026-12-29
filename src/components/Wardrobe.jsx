@@ -4,11 +4,16 @@ import './Wardrobe.css'
 function Wardrobe({ items, onDelete }) {
   const [filter, setFilter] = useState('all')
   const [sortBy, setSortBy] = useState('name')
+  const [showOnlyFavorites, setShowOnlyFavorites] = useState(false)
 
   const categories = ['all', ...new Set(items.map(item => item.category))]
-  
+
   let filtered = filter === 'all' ? items : items.filter(item => item.category === filter)
-  
+
+  if (showOnlyFavorites) {
+    filtered = filtered.filter(item => item.isFavorite)
+  }
+
   filtered = filtered.sort((a, b) => {
     if (sortBy === 'name') return a.name.localeCompare(b.name)
     if (sortBy === 'category') return a.category.localeCompare(b.category)
@@ -38,6 +43,16 @@ function Wardrobe({ items, onDelete }) {
             <option value="color">Color</option>
           </select>
         </div>
+
+        <div className="filter-group checkbox">
+          <input
+            type="checkbox"
+            id="favorites-only"
+            checked={showOnlyFavorites}
+            onChange={(e) => setShowOnlyFavorites(e.target.checked)}
+          />
+          <label htmlFor="favorites-only">Favorites only</label>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
@@ -48,8 +63,18 @@ function Wardrobe({ items, onDelete }) {
         <div className="wardrobe-grid">
           {filtered.map(item => (
             <div key={item.id} className="wardrobe-card">
-              <div className="card-image" style={{ backgroundColor: item.color }}>
-                <span className="color-label">{item.color}</span>
+              <div className="card-image">
+                {item.image ? (
+                  <img src={item.image} alt={item.name} className="item-image" />
+                ) : (
+                  <div
+                    className="color-background"
+                    style={{ backgroundColor: item.color }}
+                  >
+                    <span className="color-label">{item.color}</span>
+                  </div>
+                )}
+                {item.isFavorite && <div className="favorite-star">⭐</div>}
               </div>
               <div className="card-content">
                 <h3>{item.name}</h3>
@@ -57,7 +82,7 @@ function Wardrobe({ items, onDelete }) {
                 <p className="brand">{item.brand}</p>
                 {item.size && <p className="size">Size: {item.size}</p>}
                 {item.notes && <p className="notes">{item.notes}</p>}
-                <button 
+                <button
                   className="delete-btn"
                   onClick={() => onDelete(item.id)}
                   aria-label="Delete item"

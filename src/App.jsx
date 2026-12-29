@@ -3,6 +3,7 @@ import './App.css'
 import Wardrobe from './components/Wardrobe'
 import AddItem from './components/AddItem'
 import OutfitBuilder from './components/OutfitBuilder'
+import Stats from './components/Stats'
 
 function App() {
   const [items, setItems] = useState([])
@@ -37,23 +38,29 @@ function App() {
       </header>
 
       <nav className="app-nav">
-        <button 
+        <button
           className={`nav-btn ${currentTab === 'wardrobe' ? 'active' : ''}`}
           onClick={() => setCurrentTab('wardrobe')}
         >
           My Wardrobe
         </button>
-        <button 
+        <button
           className={`nav-btn ${currentTab === 'add' ? 'active' : ''}`}
           onClick={() => setCurrentTab('add')}
         >
           Add Item
         </button>
-        <button 
+        <button
           className={`nav-btn ${currentTab === 'outfits' ? 'active' : ''}`}
           onClick={() => setCurrentTab('outfits')}
         >
           Build Outfit
+        </button>
+        <button
+          className={`nav-btn ${currentTab === 'stats' ? 'active' : ''}`}
+          onClick={() => setCurrentTab('stats')}
+        >
+          Stats
         </button>
       </nav>
 
@@ -66,6 +73,9 @@ function App() {
         )}
         {currentTab === 'outfits' && (
           <OutfitBuilder items={items} />
+        )}
+        {currentTab === 'stats' && (
+          <Stats items={items} />
         )}
       </main>
 
