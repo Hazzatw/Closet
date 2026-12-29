@@ -101,3 +101,4 @@ ISC License
 Harry Walmsley
 ✓ Firebase secrets configured
 ✓ Lambda API configured
+✓ S3 image uploads enabled
