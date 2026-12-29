@@ -61,12 +61,16 @@ export const saveWardrobeToCloud = async (items, outfits) => {
       }, {})
     }))
 
+    console.log('=== ABOUT TO SAVE TO FIRESTORE ===')
+    console.log('itemsToSync:', JSON.stringify(itemsToSync, null, 2))
+
     const wardrobeDocRef = doc(db, 'wardrobes', WARDROBE_DOC_ID)
     await setDoc(wardrobeDocRef, {
       items: itemsToSync,
       outfits: outfitsToSync,
       lastUpdated: new Date().toISOString()
     })
+    console.log('✓ Saved to Firestore')
     return { success: true }
   } catch (error) {
     console.error('Error saving wardrobe:', error)
