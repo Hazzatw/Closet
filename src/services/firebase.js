@@ -37,36 +37,41 @@ const uploadImage = async (itemId, imageData) => {
 // Wardrobe sync functions
 export const saveWardrobeToCloud = async (items, outfits) => {
   try {
-    // Upload images and create items with image references
-    const itemsWithImageRefs = await Promise.all(
+    // Upload images and strip them from items for Firestore
+    const itemsToSync = await Promise.all(
       items.map(async (item) => {
-        if (item.image) {
-          const imageRef = await uploadImage(item.id, item.image)
-          return { ...item, imageRef }
+        const { image, ...itemData } = item
+
+        if (image && image.startsWith('data:')) {
+          // Upload new local image
+          try {
+            const imageRef = ref(storage, `wardrobe-images/${item.id}.jpg`)
+            await uploadString(imageRef, image, 'data_url')
+            return { ...itemData, hasImage: true }
+          } catch (err) {
+            console.error('Failed to upload image:', err)
+            return itemData
+          }
         }
-        return item
+
+        return itemData
       })
     )
 
-    // Process outfits to include image refs
-    const outfitsWithImageRefs = outfits.map(outfit => ({
+    // Strip images from outfit items too
+    const outfitsToSync = outfits.map(outfit => ({
       ...outfit,
       items: Object.entries(outfit.items).reduce((acc, [key, item]) => {
-        // Find the matching item with image ref
-        const itemWithRef = itemsWithImageRefs.find(i => i.id === item.id)
-        if (itemWithRef?.imageRef) {
-          acc[key] = { ...item, imageRef: itemWithRef.imageRef }
-        } else {
-          acc[key] = item
-        }
+        const { image, ...itemData } = item
+        acc[key] = itemData
         return acc
       }, {})
     }))
 
     const wardrobeDocRef = doc(db, 'wardrobes', WARDROBE_DOC_ID)
     await setDoc(wardrobeDocRef, {
-      items: itemsWithImageRefs,
-      outfits: outfitsWithImageRefs,
+      items: itemsToSync,
+      outfits: outfitsToSync,
       lastUpdated: new Date().toISOString()
     })
     return { success: true }
@@ -82,9 +87,28 @@ export const loadWardrobeFromCloud = async () => {
     const docSnap = await getDoc(wardrobeDocRef)
 
     if (docSnap.exists()) {
+      const data = docSnap.data()
+
+      // Load images from Storage for items that have them
+      const itemsWithImages = await Promise.all(
+        (data.items || []).map(async (item) => {
+          if (item.hasImage) {
+            try {
+              const imageRef = ref(storage, `wardrobe-images/${item.id}.jpg`)
+              const url = `https://firebasestorage.googleapis.com/v0/b/hwcloset.firebasestorage.app/o/wardrobe-images%2F${item.id}.jpg?alt=media`
+              return { ...item, imageUrl: url }
+            } catch (err) {
+              console.error('Failed to load image:', err)
+              return item
+            }
+          }
+          return item
+        })
+      )
+
       return {
         success: true,
-        data: docSnap.data()
+        data: { ...data, items: itemsWithImages }
       }
     } else {
       return {
