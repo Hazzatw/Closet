@@ -6,12 +6,14 @@ import OutfitBuilder from './components/OutfitBuilder'
 import Stats from './components/Stats'
 import CloudSync from './components/CloudSync'
 import { useSync } from './context/AuthContext'
+import { saveWardrobeToCloud } from './services/firebase'
 
 function App() {
   const [items, setItems] = useState([])
   const [currentTab, setCurrentTab] = useState('wardrobe')
   const [outfits, setOutfits] = useState([])
   const { loading, cloudData } = useSync()
+  const [lastSyncTime, setLastSyncTime] = useState(null)
 
   // Load items from cloud or localStorage on mount
   useEffect(() => {
@@ -41,6 +43,24 @@ function App() {
   useEffect(() => {
     localStorage.setItem('savedOutfits', JSON.stringify(outfits))
   }, [outfits])
+
+  // Auto-sync to cloud when items or outfits change (debounced)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const autoSync = async () => {
+        const result = await saveWardrobeToCloud(items, outfits)
+        if (result.success) {
+          setLastSyncTime(new Date().toISOString())
+          console.log('Auto-synced wardrobe to cloud')
+        } else {
+          console.error('Auto-sync failed:', result.error)
+        }
+      }
+      autoSync()
+    }, 2000) // Wait 2s after last change before syncing
+
+    return () => clearTimeout(timer)
+  }, [items, outfits])
 
   const addItem = (item) => {
     setItems([...items, { ...item, id: Date.now() }])
