@@ -76,27 +76,40 @@ export const saveWardrobeToCloud = async (items, outfits) => {
 
 export const loadWardrobeFromCloud = async () => {
   try {
+    console.log('Loading wardrobe from Firestore...')
     const wardrobeDocRef = doc(db, 'wardrobes', WARDROBE_DOC_ID)
     const docSnap = await getDoc(wardrobeDocRef)
 
     if (docSnap.exists()) {
       const data = docSnap.data()
-      console.log('Loaded from Firestore:', data)
+      console.log('=== LOADED FROM FIRESTORE ===')
+      console.log('Full data:', JSON.stringify(data, null, 2))
+      console.log('Items count:', data.items?.length)
 
       // Load images for items that have them
       const itemsWithImages = (data.items || []).map(item => {
+        console.log(`\nProcessing item: ${item.id} (${item.name})`)
+        console.log(`  hasImage: ${item.hasImage}`)
+        console.log(`  s3Url: ${item.s3Url}`)
+
         if (item.hasImage) {
           // First try to get S3 URL from Firestore
           if (item.s3Url) {
-            console.log('Using S3 URL for item', item.id, ':', item.s3Url)
+            console.log(`  ✓ Using S3 URL: ${item.s3Url}`)
             return { ...item, image: item.s3Url }
           }
           // Fall back to localStorage for locally stored images
           const image = getImage(item.id)
-          console.log('Using localStorage for item', item.id)
+          console.log(`  ✗ No S3 URL, trying localStorage: ${image ? 'found' : 'not found'}`)
           return { ...item, image }
         }
+        console.log(`  - No image flag`)
         return item
+      })
+
+      console.log('=== FINAL ITEMS WITH IMAGES ===')
+      itemsWithImages.forEach(item => {
+        console.log(`${item.id}: image=${item.image ? '✓' : '✗'}, hasImage=${item.hasImage}`)
       })
 
       return {
@@ -104,7 +117,7 @@ export const loadWardrobeFromCloud = async () => {
         data: { ...data, items: itemsWithImages }
       }
     } else {
-      console.log('No wardrobe found in Firestore')
+      console.log('✗ No wardrobe found in Firestore')
       return {
         success: true,
         data: { items: [], outfits: [] }
