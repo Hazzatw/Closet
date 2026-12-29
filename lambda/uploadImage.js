@@ -2,7 +2,7 @@ const AWS = require('aws-sdk');
 const s3 = new AWS.S3();
 
 const BUCKET_NAME = process.env.S3_BUCKET_NAME;
-const REGION = process.env.AWS_REGION;
+const REGION = process.env.S3_REGION || 'eu-west-2'; // Default to London
 
 exports.handler = async (event) => {
   try {
@@ -71,3 +71,4 @@ exports.handler = async (event) => {
     };
   }
 };
+

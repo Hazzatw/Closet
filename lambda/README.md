@@ -37,7 +37,7 @@ This Lambda function handles uploading wardrobe images to S3.
 ### 4. Set Environment Variables
 In Lambda console → **Configuration** → **Environment variables**:
 - `S3_BUCKET_NAME`: `closetproject`
-- `AWS_REGION`: `us-east-1` (or your region)
+- `S3_REGION`: `eu-west-2` (or your region)
 
 ### 5. Create API Gateway
 1. Go to **API Gateway** → **Create API**
